@@ -44,7 +44,7 @@ const col=collection(db,'cuentas','viaje','gastos'),bud=doc(db,'cuentas','viaje'
 const C={
 presupuesto:{n:'Presupuesto',i:'💰'},
 comida:{n:'Comida',i:'🍽️',f:[['lugar','Lugar','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
-transporte:{n:'Transporte',i:'🚗',f:[['modo','Modalidad',['Gasolina','Avión']],['dia','Día','date'],['precio','Precio (€)','number']]},
+transporte:{n:'Transporte',i:'🚗',f:[['modo','Modalidad (escríbela)','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 entradas:{n:'Entradas',i:'🎟️',f:[['sitio','Sitio','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 hoteles:{n:'Hoteles',i:'🏨',f:[['sitio','Sitio','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 extras:{n:'Extras',i:'✨',f:[['tipo','Tipo (escríbelo)','text'],['sitio','Sitio','text'],['precio','Precio (€)','number']]}};
