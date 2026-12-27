@@ -50,8 +50,7 @@ transporte:{n:'Transporte',i:'🚗',f:[['modo','Modalidad (escríbela)','text'],
 entradas:{n:'Entradas',i:'🎟️',f:[['sitio','Sitio','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 hoteles:{n:'Hoteles',i:'🏨',f:[['sitio','Sitio','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 extras:{n:'Extras',i:'✨',f:[['tipo','Tipo (escríbelo)','text'],['sitio','Sitio','text'],['precio','Precio (€)','number']]}};
-let D={budget:0,cash:0,items:[]},cur='presupuesto',openCard=true;
-window.addOpen=false;
+let D={budget:0,cash:0,items:[]},cur='presupuesto',openCard=true,openCash=false;
 const CARD=Object.keys(C).slice(1);
 function keep(){const f=document.querySelector('main form'),v={};let a=document.activeElement&&document.activeElement.name;
 if(f)new FormData(f).forEach((x,k)=>v[k]=x);render();const g=document.querySelector('main form');
@@ -73,18 +72,23 @@ return `<div class="dn"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9
 function nav(){const item=(k,i,n,cl)=>`<button class="${cl} ${k==cur?'on':''}" onclick="go('${k}')"><span class="i">${i}</span><span class="lbl">${n}</span></button>`;
 document.getElementById('nav').innerHTML=`<button class="grp" onclick="toggleCard()" aria-expanded="${openCard}"><span class="i">💳</span><span class="lbl">Presupuesto tarjeta</span><span class="ar">${openCard?'▾':'▸'}</span></button>`
 +(openCard?Object.keys(C).map(k=>item(k,C[k].i,C[k].n,'sub')).join(''):'')
-+item('efectivo','💵','Presupuesto efectivo','grp')}
++`<button class="grp" onclick="toggleCash()" aria-expanded="${openCash}"><span class="i">💵</span><span class="lbl">Presupuesto efectivo</span><span class="ar">${openCash?'▾':'▸'}</span></button>`
++(openCash?item('efectivo','💰','Resumen','sub')+item('gastos','➕','Añadir gastos','sub'):'')}
+window.toggleCash=()=>{openCash=!openCash;nav()};
 window.toggleCard=()=>{openCard=!openCard;nav()};
 function cashView(){const its=D.items.map((x,i)=>[x,i]).filter(([x])=>x.c=='efectivo'),t=tot('efectivo'),b=D.cash,r=b-t,p=b?Math.min(100,t/b*100):0;
 return `<h1>💵 Presupuesto efectivo</h1><div class="card"><label>Presupuesto en efectivo (€)<input type="number" min="0" step="any" value="${b||''}" onchange="setCash(this.value)"></label>
 <div class="bar"><div style="width:${p}%;background:${r<0?'var(--bad)':'var(--ok)'}"></div></div>
 <div>Gastado: <b>${eur(t)}</b></div><div class="big ${r<0?'bad':'ok'}">${eur(r)}</div><small>${r<0?'Te has pasado del presupuesto':'Te queda disponible'}</small></div>
-<details class="card" ${window.addOpen?'open':''} ontoggle="addOpen=this.open"><summary>Añadir gastos</summary><form onsubmit="add(event)"><label>Sitio<input name="sitio" type="text" required></label><label>Cantidad (€)<input name="precio" type="number" min="0" step="any" required></label><button class="btn">Añadir</button></form></details>
+`}
+function addView(){const its=D.items.map((x,i)=>[x,i]).filter(([x])=>x.c=='efectivo'),t=tot('efectivo');
+return `<h1>➕ Añadir gastos</h1><div class="card"><form onsubmit="add(event)"><label>Sitio<input name="sitio" type="text" required></label><label>Cantidad (€)<input name="precio" type="number" min="0" step="any" required></label><button class="btn">Añadir</button></form></div>
 <div class="card"><div class="row"><b>Total gastado</b><b>${eur(t)}</b></div>${its.length?its.map(([x,i])=>`<div class="row"><div>${esc(x.sitio)}<small>${eur(x.precio)}</small></div><button onclick="del(${i})">🗑</button></div>`).join(''):'<div class="emp">Aún no hay gastos</div>'}</div>`}
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function go(k){cur=k;sb.classList.remove('open');render()}
 function render(){nav();const m=document.getElementById('m');
 if(cur=='efectivo'){m.innerHTML=cashView();return}
+if(cur=='gastos'){m.innerHTML=addView();return}
 if(cur=='presupuesto'){const t=tot(),b=D.budget,r=b-t,p=b?Math.min(100,t/b*100):0;
 m.innerHTML=`<h1>💳 Presupuesto tarjeta</h1><div class="card"><label>Presupuesto total (€)<input type="number" min="0" step="any" value="${b||''}" onchange="setBudget(this.value)"></label>
 <div class="bar"><div style="width:${p}%;background:${r<0?'var(--bad)':'var(--ok)'}"></div></div>
@@ -94,7 +98,7 @@ m.innerHTML=`<h1>💳 Presupuesto tarjeta</h1><div class="card"><label>Presupues
 const c=C[cur],its=D.items.map((x,i)=>[x,i]).filter(([x])=>x.c==cur);
 m.innerHTML=`<h1>${c.i} ${c.n}</h1><div class="card"><form onsubmit="add(event)">${c.f.map(([k,l,t])=>`<label>${l}${Array.isArray(t)?`<select name="${k}">${t.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input name="${k}" type="${t}" required ${t=='number'?'min="0" step="any"':''}>`}</label>`).join('')}<button class="btn">Añadir</button></form></div>
 <div class="card"><div class="row"><b>Total ${c.n}</b><b>${eur(tot(cur))}</b></div>${its.length?its.map(([x,i])=>`<div class="row"><div>${c.f.filter(f=>f[0]!='precio').map(f=>x[f[0]]).filter(Boolean).join(' · ')}<small>${eur(x.precio)}</small></div><button onclick="del(${i})">🗑</button></div>`).join(''):'<div class="emp">Aún no hay gastos</div>'}</div>`}
-window.add=function(e){e.preventDefault();const o={c:cur,t:Date.now()};new FormData(e.target).forEach((v,k)=>o[k]=v);o.precio=+o.precio;e.target.reset();addDoc(col,o)};
+window.add=function(e){e.preventDefault();const o={c:cur=='gastos'?'efectivo':cur,t:Date.now()};new FormData(e.target).forEach((v,k)=>o[k]=v);o.precio=+o.precio;e.target.reset();addDoc(col,o)};
 window.del=i=>{if(confirm('¿Borrar este gasto?'))deleteDoc(doc(db,'cuentas','viaje','gastos',D.items[i].id))};
 window.go=go;
 render();
