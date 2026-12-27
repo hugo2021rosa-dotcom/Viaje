@@ -49,7 +49,7 @@ comida:{n:'Comida',i:'🍽️',f:[['lugar','Lugar','text'],['dia','Día','date']
 transporte:{n:'Transporte',i:'🚗',f:[['modo','Modalidad (escríbela)','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 entradas:{n:'Entradas',i:'🎟️',f:[['sitio','Sitio','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 hoteles:{n:'Hoteles',i:'🏨',f:[['sitio','Sitio','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
-extras:{n:'Extras',i:'✨',f:[['tipo','Tipo (escríbelo)','text'],['sitio','Sitio','text'],['precio','Precio (€)','number']]}};
+extras:{n:'Extras',i:'✨',f:[['tipo','Tipo (escríbelo)','text'],['sitio','Sitio','text'],['dia','Día','date'],['precio','Precio (€)','number']]}};
 let D={budget:0,cash:0,items:[]},cur='presupuesto',openCard=true,openCash=false;
 const CARD=Object.keys(C).slice(1);
 function keep(){const f=document.querySelector('main form'),v={};let a=document.activeElement&&document.activeElement.name;
@@ -82,8 +82,8 @@ return `<h1>💵 Presupuesto efectivo</h1><div class="card"><label>Presupuesto e
 <div>Gastado: <b>${eur(t)}</b></div><div class="big ${r<0?'bad':'ok'}">${eur(r)}</div><small>${r<0?'Te has pasado del presupuesto':'Te queda disponible'}</small></div>
 `}
 function addView(){const its=D.items.map((x,i)=>[x,i]).filter(([x])=>x.c=='efectivo'),t=tot('efectivo');
-return `<h1>➕ Añadir gastos</h1><div class="card"><form onsubmit="add(event)"><label>Sitio<input name="sitio" type="text" required></label><label>Cantidad (€)<input name="precio" type="number" min="0" step="any" required></label><button class="btn">Añadir</button></form></div>
-<div class="card"><div class="row"><b>Total gastado</b><b>${eur(t)}</b></div>${its.length?its.map(([x,i])=>`<div class="row"><div>${esc(x.sitio)}<small>${eur(x.precio)}</small></div><button onclick="del(${i})">🗑</button></div>`).join(''):'<div class="emp">Aún no hay gastos</div>'}</div>`}
+return `<h1>➕ Añadir gastos</h1><div class="card"><form onsubmit="add(event)"><label>Sitio<input name="sitio" type="text" required></label><label>Día<input name="dia" type="date" required></label><label>Cantidad (€)<input name="precio" type="number" min="0" step="any" required></label><button class="btn">Añadir</button></form></div>
+<div class="card"><div class="row"><b>Total gastado</b><b>${eur(t)}</b></div>${its.length?its.map(([x,i])=>`<div class="row"><div>${[x.sitio,x.dia].filter(Boolean).map(esc).join(' · ')}<small>${eur(x.precio)}</small></div><button onclick="del(${i})">🗑</button></div>`).join(''):'<div class="emp">Aún no hay gastos</div>'}</div>`}
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function go(k){cur=k;sb.classList.remove('open');render()}
 function render(){nav();const m=document.getElementById('m');
