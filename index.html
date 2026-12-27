@@ -28,6 +28,8 @@ input,select{padding:10px;border:1px solid var(--bd);border-radius:8px;backgroun
 .big{font-size:30px;font-weight:700}.bar{height:14px;background:var(--bd);border-radius:8px;overflow:hidden;margin:10px 0}
 .bar div{height:100%;background:var(--ok);transition:width .3s}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.emp{color:var(--mut);text-align:center;padding:10px}
+.grp{font-weight:700}.grp .ar{margin-left:auto;color:var(--mut)}nav button.sub{padding-left:26px}aside.min .ar{display:none}aside.min nav button.sub{padding-left:12px}
+summary{cursor:pointer;font-weight:700;font-size:15px}details[open] summary{margin-bottom:12px}
 .mb{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;z-index:20;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px;font-size:18px}
 @media(max-width:700px){aside{position:fixed;z-index:15;transform:translateX(-100%);width:230px!important}aside.open{transform:none}.mb{display:block}main{padding-top:56px}}
 .dn{display:flex;flex-direction:column;align-items:center;gap:12px}.dn svg{width:220px;max-width:100%}.lg{width:100%;font-size:14px}.lg div{display:flex;align-items:center;gap:8px;padding:3px 0}.lg i{width:12px;height:12px;border-radius:50%;flex-shrink:0}.lg b{margin-left:auto}</style></head><body>
@@ -42,38 +44,53 @@ import {initializeFirestore,persistentLocalCache,collection,doc,addDoc,setDoc,de
 const db=initializeFirestore(initializeApp(firebaseConfig),{localCache:persistentLocalCache()});
 const col=collection(db,'cuentas','viaje','gastos'),bud=doc(db,'cuentas','viaje','gastos','_presupuesto');
 const C={
-presupuesto:{n:'Presupuesto',i:'💰'},
+presupuesto:{n:'Resumen',i:'💰'},
 comida:{n:'Comida',i:'🍽️',f:[['lugar','Lugar','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 transporte:{n:'Transporte',i:'🚗',f:[['modo','Modalidad (escríbela)','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 entradas:{n:'Entradas',i:'🎟️',f:[['sitio','Sitio','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 hoteles:{n:'Hoteles',i:'🏨',f:[['sitio','Sitio','text'],['dia','Día','date'],['precio','Precio (€)','number']]},
 extras:{n:'Extras',i:'✨',f:[['tipo','Tipo (escríbelo)','text'],['sitio','Sitio','text'],['precio','Precio (€)','number']]}};
-let D={budget:0,items:[]},cur='presupuesto';
+let D={budget:0,cash:0,items:[]},cur='presupuesto',openCard=true;
+window.addOpen=false;
+const CARD=Object.keys(C).slice(1);
 function keep(){const f=document.querySelector('main form'),v={};let a=document.activeElement&&document.activeElement.name;
 if(f)new FormData(f).forEach((x,k)=>v[k]=x);render();const g=document.querySelector('main form');
 if(g){for(const k in v){const e=g.elements[k];if(e)e.value=v[k]}if(a&&g.elements[a])g.elements[a].focus()}}
-onSnapshot(col,s=>{D.items=[];s.forEach(d=>{const x=d.data();if(d.id=='_presupuesto')D.budget=+x.budget||0;else D.items.push({...x,id:d.id})});
+onSnapshot(col,s=>{D.items=[];s.forEach(d=>{const x=d.data();if(d.id=='_presupuesto'){D.budget=+x.budget||0;D.cash=+x.efectivo||0}else D.items.push({...x,id:d.id})});
 D.items.sort((a,b)=>(a.t||0)-(b.t||0));keep()});
-window.setBudget=v=>setDoc(bud,{budget:+v||0});
+window.setBudget=v=>setDoc(bud,{budget:+v||0},{merge:true});
+window.setCash=v=>setDoc(bud,{efectivo:+v||0},{merge:true});
 const eur=n=>(+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
-const tot=k=>D.items.filter(x=>!k||x.c===k).reduce((a,x)=>a+x.precio,0);
+const tot=k=>D.items.filter(x=>k?x.c===k:x.c!=='efectivo').reduce((a,x)=>a+x.precio,0);
 const COL={comida:'#f59e0b',transporte:'#3b82f6',entradas:'#a855f7',hoteles:'#ec4899',extras:'#14b8a6',disp:'#94a3b8'};
 function donut(){const b=D.budget,t=tot(),r=b-t,den=Math.max(b,t);
 if(!den)return '<div class="emp">Añade gastos o un presupuesto para ver el gráfico</div>';
-const parts=Object.keys(C).slice(1).map(k=>[C[k].n,tot(k),COL[k]]);
+const parts=CARD.map(k=>[C[k].n,tot(k),COL[k]]);
 if(r>0)parts.push(['Disponible',r,COL.disp]);
 let acc=0;const arcs=parts.filter(p=>p[1]>0).map(p=>{const pc=p[1]/den*100,a=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${p[2]}" stroke-width="5" stroke-dasharray="${pc} ${100-pc}" stroke-dashoffset="${25-acc}"/>`;acc+=pc;return a}).join('');
 const mid=r>=0&&b?['Disponible',eur(r)]:b?['Excedido',eur(-r)]:['Gastado',eur(t)];
 return `<div class="dn"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--bd)" stroke-width="5"/>${arcs}<text x="21" y="20" text-anchor="middle" font-size="3" style="fill:var(--mut)">${mid[0]}</text><text x="21" y="25" text-anchor="middle" font-size="4" font-weight="700" style="fill:var(--tx)">${mid[1]}</text></svg><div class="lg">${parts.map(p=>`<div><i style="background:${p[2]}"></i>${p[0]}<b>${eur(p[1])} · ${Math.round(p[1]/den*100)}%</b></div>`).join('')}</div></div>`}
-function nav(){document.getElementById('nav').innerHTML=Object.keys(C).map(k=>`<button class="${k==cur?'on':''}" onclick="go('${k}')"><span class="i">${C[k].i}</span><span class="lbl">${C[k].n}</span></button>`).join('')}
+function nav(){const item=(k,i,n,cl)=>`<button class="${cl} ${k==cur?'on':''}" onclick="go('${k}')"><span class="i">${i}</span><span class="lbl">${n}</span></button>`;
+document.getElementById('nav').innerHTML=`<button class="grp" onclick="toggleCard()" aria-expanded="${openCard}"><span class="i">💳</span><span class="lbl">Presupuesto tarjeta</span><span class="ar">${openCard?'▾':'▸'}</span></button>`
++(openCard?Object.keys(C).map(k=>item(k,C[k].i,C[k].n,'sub')).join(''):'')
++item('efectivo','💵','Presupuesto efectivo','grp')}
+window.toggleCard=()=>{openCard=!openCard;nav()};
+function cashView(){const its=D.items.map((x,i)=>[x,i]).filter(([x])=>x.c=='efectivo'),t=tot('efectivo'),b=D.cash,r=b-t,p=b?Math.min(100,t/b*100):0;
+return `<h1>💵 Presupuesto efectivo</h1><div class="card"><label>Presupuesto en efectivo (€)<input type="number" min="0" step="any" value="${b||''}" onchange="setCash(this.value)"></label>
+<div class="bar"><div style="width:${p}%;background:${r<0?'var(--bad)':'var(--ok)'}"></div></div>
+<div>Gastado: <b>${eur(t)}</b></div><div class="big ${r<0?'bad':'ok'}">${eur(r)}</div><small>${r<0?'Te has pasado del presupuesto':'Te queda disponible'}</small></div>
+<details class="card" ${window.addOpen?'open':''} ontoggle="addOpen=this.open"><summary>Añadir gastos</summary><form onsubmit="add(event)"><label>Sitio<input name="sitio" type="text" required></label><label>Cantidad (€)<input name="precio" type="number" min="0" step="any" required></label><button class="btn">Añadir</button></form></details>
+<div class="card"><div class="row"><b>Total gastado</b><b>${eur(t)}</b></div>${its.length?its.map(([x,i])=>`<div class="row"><div>${esc(x.sitio)}<small>${eur(x.precio)}</small></div><button onclick="del(${i})">🗑</button></div>`).join(''):'<div class="emp">Aún no hay gastos</div>'}</div>`}
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function go(k){cur=k;sb.classList.remove('open');render()}
 function render(){nav();const m=document.getElementById('m');
+if(cur=='efectivo'){m.innerHTML=cashView();return}
 if(cur=='presupuesto'){const t=tot(),b=D.budget,r=b-t,p=b?Math.min(100,t/b*100):0;
-m.innerHTML=`<h1>💰 Presupuesto</h1><div class="card"><label>Presupuesto total (€)<input type="number" min="0" step="any" value="${b||''}" onchange="setBudget(this.value)"></label>
+m.innerHTML=`<h1>💳 Presupuesto tarjeta</h1><div class="card"><label>Presupuesto total (€)<input type="number" min="0" step="any" value="${b||''}" onchange="setBudget(this.value)"></label>
 <div class="bar"><div style="width:${p}%;background:${r<0?'var(--bad)':'var(--ok)'}"></div></div>
 <div>Gastado: <b>${eur(t)}</b></div><div class="big ${r<0?'bad':'ok'}">${eur(r)}</div><small>${r<0?'Te has pasado del presupuesto':'Te queda disponible'}</small></div>
 <div class="card"><b>Distribución</b>${donut()}</div>
-<div class="card"><b>Por apartado</b>${Object.keys(C).slice(1).map(k=>`<div class="row"><span>${C[k].i} ${C[k].n}</span><b>${eur(tot(k))}</b></div>`).join('')}</div>`;return}
+<div class="card"><b>Por apartado</b>${CARD.map(k=>`<div class="row"><span>${C[k].i} ${C[k].n}</span><b>${eur(tot(k))}</b></div>`).join('')}</div>`;return}
 const c=C[cur],its=D.items.map((x,i)=>[x,i]).filter(([x])=>x.c==cur);
 m.innerHTML=`<h1>${c.i} ${c.n}</h1><div class="card"><form onsubmit="add(event)">${c.f.map(([k,l,t])=>`<label>${l}${Array.isArray(t)?`<select name="${k}">${t.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input name="${k}" type="${t}" required ${t=='number'?'min="0" step="any"':''}>`}</label>`).join('')}<button class="btn">Añadir</button></form></div>
 <div class="card"><div class="row"><b>Total ${c.n}</b><b>${eur(tot(cur))}</b></div>${its.length?its.map(([x,i])=>`<div class="row"><div>${c.f.filter(f=>f[0]!='precio').map(f=>x[f[0]]).filter(Boolean).join(' · ')}<small>${eur(x.precio)}</small></div><button onclick="del(${i})">🗑</button></div>`).join(''):'<div class="emp">Aún no hay gastos</div>'}</div>`}
